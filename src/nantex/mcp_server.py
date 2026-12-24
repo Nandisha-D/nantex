@@ -1,6 +1,10 @@
+import os
 import sys
+from pathlib import Path
+
 from fastmcp import FastMCP
-from nantex.compiler import compile as latex_compile, CompileError
+from nantex.compiler import DEFAULT_API, CompileError, compile as latex_compile
+from nantex.config import load_config
 from nantex import __version__
 
 _BANNER = f"""
@@ -24,13 +28,14 @@ mcp = FastMCP("nantex")
 _last_result: dict = {"state": "idle"}
 
 @mcp.tool()
-def compile_latex(content: str, compiler: str = "pdflatex", api_url: str = "https://latex.ytotech.com/builds/sync") -> dict:
+def compile_latex(content: str, compiler: str = "pdflatex", api_url: str | None = None) -> dict:
     """Compile LaTeX content and return structured result. Never raises."""
     global _last_result
+    api_url = api_url or os.environ.get("NANTEX_API") or load_config(Path.cwd()).get("api") or DEFAULT_API
     try:
-        pdf_bytes = latex_compile(content, compiler, api_url)
+        pdf_bytes = latex_compile(content, compiler, api_url, source="mcp")
         # Save to temp file so caller can access it
-        import tempfile, os
+        import tempfile
         tmp = tempfile.NamedTemporaryFile(suffix=".pdf", delete=False)
         tmp.write(pdf_bytes)
         tmp.close()
@@ -46,7 +51,7 @@ def get_compile_status() -> dict:
     return _last_result
 
 def run():
-    import signal, os
+    import signal
 
     print(_BANNER, file=sys.stderr)
 

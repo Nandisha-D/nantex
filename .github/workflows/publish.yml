@@ -3,8 +3,8 @@ name: Publish to PyPI
 on:
   push:
     branches: [main]
-    # A site-only change is not a release.
-    paths-ignore: [site/**, tests/test_site.py, .github/workflows/site.yml]
+    # A change to the site or the compile service is not a release.
+    paths-ignore: [site/**, service/**, infra/**, tests/test_site.py, .github/workflows/site.yml, .github/workflows/compiler.yml]
   workflow_dispatch:
 
 jobs:

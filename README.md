@@ -38,7 +38,7 @@ nantex main.tex --output ~/out.pdf   # custom output path
 nantex main.tex --api https://...    # self-hosted latex-on-http instance
 nantex main.tex --share              # print LAN URL for collaborators
 nantex main.tex --snippet fig:label  # preview a single figure or line range
-nantex --mcp                         # run as MCP server for AI agents
+nantex --mcp                         # run as MCP server for AI agents (needs nantex[mcp])
 nantex --version                     # print the installed version
 ```
 
@@ -77,9 +77,11 @@ port     = 7475
 
 CLI flags always override the config file.
 
+`NANTEX_API` sets the compile API for every project, in the CLI and the MCP server. It overrides the config file; `--api` overrides both. If that API needs a key, put it in `NANTEX_API_KEY`: it is sent as a bearer token to the `NANTEX_API` address and nowhere else.
+
 ## Multi-file projects
 
-`nantex` automatically detects `\input{}` and `\include{}` directives, watches all discovered files, and bundles them in the API call. No extra configuration needed.
+`nantex` automatically detects `\input{}` and `\include{}` directives, watches all discovered files, and bundles them in the API call. No extra configuration needed. Included files must be in the main document's folder or below it.
 
 ## Collaboration
 
@@ -91,10 +93,10 @@ nantex main.tex --share
 
 ## MCP server
 
-Run nantex as an MCP server so AI agents (Claude, etc.) can compile LaTeX autonomously:
+Run nantex as an MCP server so AI agents (Claude, etc.) can compile LaTeX autonomously. It needs the `mcp` extra, which plain installs leave out to stay small:
 
 ```bash
-nantex --mcp
+uvx --from 'nantex[mcp]' nantex --mcp
 ```
 
 Exposes two tools:
@@ -109,7 +111,7 @@ To wire it into Claude Code, add to `.mcp.json`:
   "mcpServers": {
     "nantex": {
       "command": "uvx",
-      "args": ["nantex", "--mcp"]
+      "args": ["--from", "nantex[mcp]", "nantex", "--mcp"]
     }
   }
 }
@@ -128,7 +130,7 @@ nantex examples/04-report.tex        # report with table of contents + tables
 
 ## Privacy
 
-Your `.tex` file content is sent to the configured API on every compile. For sensitive documents, run a self-hosted [latex-on-http](https://github.com/YtoTech/latex-on-http) instance and point `--api` at it.
+Your `.tex` file content is sent to the configured API on every compile. The request also names the nantex version and whether the CLI or the MCP server sent it. For sensitive documents, run your own compiler and point `--api` at it: [`service/`](service/) in this repository, or [latex-on-http](https://github.com/YtoTech/latex-on-http).
 
 ## Development
 
@@ -137,7 +139,9 @@ uv sync
 uv run pytest
 ```
 
-Every merge to `main` publishes a patch release to PyPI (`.github/workflows/publish.yml`); site-only changes don't.
+Every merge to `main` publishes a patch release to PyPI (`.github/workflows/publish.yml`); changes only to `site/`, `service/` or `infra/` don't.
+
+[`service/`](service/) is nantex's own compile service for AWS Lambda and [`infra/`](infra/) its Terraform. Neither is in the PyPI package.
 
 ## Website
 
