@@ -47,7 +47,7 @@ if sys.platform == "linux" and "PYTEST_VERSION" not in os.environ:
 
 
 def handler(event, context=None):
-    """Answers POST /builds/sync in latex-on-http's format, from an API Gateway v2 event."""
+    """Answers POST /builds/sync (format in service/README.md) from an API Gateway v2 event."""
     global _cold
     started = time.monotonic()
     now = datetime.now(timezone.utc)

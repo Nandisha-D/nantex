@@ -39,7 +39,7 @@ class Result:
 
 def parse_files(resources) -> dict[str, str]:
     """Map each resource to its path in the job directory; the main document is always
-    MAIN at the root, and other paths are relative to it, as in latex-on-http."""
+    MAIN at the root, and other paths are relative to it."""
     if not isinstance(resources, list) or not resources:
         raise InvalidRequest("resources must be a non-empty list")
     files: dict[str, str] = {}
@@ -97,7 +97,7 @@ def _compile(root: Path, files: dict[str, str], engine: str, timeout: float) -> 
         "latexmk",
         "-norc",  # a latexmkrc is Perl
         ENGINES[engine],
-        "-f",  # a PDF produced despite errors is still returned, as latex-on-http does
+        "-f",  # a PDF produced despite errors is still returned
         "-interaction=nonstopmode",
         "-latexoption=-no-shell-escape",
         f"{MAIN}.tex",

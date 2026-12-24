@@ -1,8 +1,24 @@
 # nantex compile service
 
 The LaTeX compiler behind nantex: TeX Live in a container on AWS Lambda, behind API Gateway.
-It answers `POST /builds/sync` in [latex-on-http](https://github.com/YtoTech/latex-on-http)'s
-format, for text resources only. None of this is in the `nantex` package on PyPI.
+It is the CLI's default API. None of this is in the `nantex` package on PyPI.
+
+## API
+
+`POST /builds/sync`:
+
+```json
+{
+  "compiler": "pdflatex",
+  "resources": [
+    {"main": true, "content": "\\documentclass{article}..."},
+    {"path": "sections/intro.tex", "content": "..."}
+  ]
+}
+```
+
+It answers `201` with the PDF. When LaTeX fails it answers `400` with the log in
+`log_files["__main_document__.log"]`; every other refusal has a `message`.
 
 ## Run it locally
 
@@ -69,5 +85,6 @@ terraform -chdir=infra apply -target=aws_ecr_repository.compiler -target=aws_acm
    `service/` ships it.
 4. `python3 service/smoke.py https://tex.nandish.online/builds/sync`
 
-To use it: `NANTEX_API=https://tex.nandish.online/builds/sync`, and `NANTEX_API_KEY` from
-`terraform -chdir=infra output -raw owner_key`.
+To skip the per-user limits, set `NANTEX_API=https://tex.nandish.online/builds/sync` and
+`NANTEX_API_KEY` to `terraform -chdir=infra output -raw owner_key`. The key is only sent to the
+address in `NANTEX_API`, so set both.

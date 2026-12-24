@@ -118,7 +118,7 @@ In differential form:
       <div>
         <span class="mono muted" style="font-size:12px">02</span>
         <h3>Compile</h3>
-        <p>Sources are bundled and posted to a <a href="https://github.com/YtoTech/latex-on-http">latex-on-http</a> endpoint — public by default, or your own with <code>--api</code>. pdflatex, xelatex or lualatex.</p>
+        <p>Sources are bundled and posted to <a href="https://github.com/NandishNaik01/nantex/tree/main/service">nantex's own compile service</a> — free, no account — or to yours with <code>--api</code>. pdflatex, xelatex or lualatex.</p>
       </div>
       <div>
         <span class="mono muted" style="font-size:12px">03</span>
@@ -157,7 +157,7 @@ In differential form:
     <div class="panel" role="table" aria-label="Command-line flags">
       <div class="row head" role="row"><span role="columnheader">Flag</span><span role="columnheader">Default</span><span role="columnheader">Description</span></div>
       <div class="row" role="row"><span class="mono" data-flag>--compiler</span><span class="def">pdflatex</span><span class="desc">LaTeX compiler: pdflatex, xelatex, lualatex</span></div>
-      <div class="row" role="row"><span class="mono" data-flag>--api</span><span class="def">https://latex.ytotech.com/builds/sync</span><span class="desc">Compile API endpoint — point at a self-hosted latex-on-http</span></div>
+      <div class="row" role="row"><span class="mono" data-flag>--api</span><span class="def">https://tex.nandish.online/builds/sync</span><span class="desc">Compile API endpoint — point it at your own compile service</span></div>
       <div class="row" role="row"><span class="mono" data-flag>--output</span><span class="def">&lt;file&gt;.pdf</span><span class="desc">Output PDF path</span></div>
       <div class="row" role="row"><span class="mono" data-flag>--port</span><span class="def">7474</span><span class="desc">Preview server port</span></div>
       <div class="row" role="row"><span class="mono" data-flag>--once</span><span class="def">off</span><span class="desc">Compile once to PDF and exit — no preview server</span></div>
@@ -213,10 +213,9 @@ In differential form:
     <div class="links">
       <a href="https://github.com/NandishNaik01/nantex">GitHub</a>
       <a href="https://pypi.org/project/nantex/">PyPI</a>
-      <a href="https://github.com/YtoTech/latex-on-http">latex-on-http</a>
       <a href="https://porto.nandish.online/">Built by Nandisha</a>
     </div>
-    <span>MIT · Your .tex is sent to the compile API on every build — self-host it with --api for sensitive documents.</span>
+    <span>MIT · Your .tex is sent to the compile service on every build and deleted after it — run your own with --api for sensitive documents.</span>
   </div>
 </footer>
 </body>

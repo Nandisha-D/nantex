@@ -5,7 +5,7 @@ import requests
 
 from nantex import __version__
 
-DEFAULT_API = "https://latex.ytotech.com/builds/sync"
+DEFAULT_API = "https://tex.nandish.online/builds/sync"
 # Longer than the service's own 30 s ceiling, so its answer arrives instead of a timeout.
 TIMEOUT = 35
 
