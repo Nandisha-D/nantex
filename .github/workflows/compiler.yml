@@ -58,7 +58,7 @@ jobs:
         if: steps.changed.outputs.skip != 'true'
         run: |
           docker run -d --name compiler -p 8080:8080 -e AWS_SECRET_ACCESS_KEY=canary \
-            --entrypoint /opt/venv/bin/python "nantex-compiler:$GITHUB_SHA" -m nantex_service.local
+            --entrypoint /opt/python.sh "nantex-compiler:$GITHUB_SHA" -m nantex_service.local
           for _ in $(seq 1 30); do curl -fs localhost:8080 && break; sleep 1; done
           python3 service/smoke.py http://localhost:8080/builds/sync || { docker logs compiler; exit 1; }
       - uses: aws-actions/configure-aws-credentials@v4
@@ -76,3 +76,10 @@ jobs:
           docker push --quiet "$image"
           aws lambda update-function-code --function-name "$FUNCTION" --image-uri "$image" --query LastUpdateStatus
           aws lambda wait function-updated-v2 --function-name "$FUNCTION"
+      - name: Warm up and check the live service
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+        run: |
+          # Lambda fetches a new image piece by piece on first use, which can outlast the
+          # compile limit; the first run takes that wait instead of a user.
+          url=https://tex.nandish.online/builds/sync
+          python3 service/smoke.py "$url" || python3 service/smoke.py "$url"

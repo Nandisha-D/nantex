@@ -49,7 +49,7 @@ def main(url):
         "no writes outside the job": ("lualatex", lua % "if not io.open('/tmp/nantex-smoke', 'w') then os.exit(1) end"),
         "no credentials from Lua": (
             "lualatex",
-            lua % "local n=0 for p=1,400 do local f=io.open('/proc/'..p..'/environ') if f then local s=f:read('*a') or '' f:close() if s:find('AWS_') or s:find('OWNER_KEY') then n=n+1 end end end if n==0 then os.exit(1) end",
+            lua % "local n=0 for p in lfs.dir('/proc') do local f=tonumber(p) and io.open('/proc/'..p..'/environ') if f then local s=f:read('*a') or '' f:close() if s:find('AWS_') or s:find('OWNER_KEY') then n=n+1 end end end if n==0 then os.exit(1) end",
         ),
     }
     for name, (compiler, attack) in attacks.items():

@@ -8,7 +8,7 @@ format, for text resources only. None of this is in the `nantex` package on PyPI
 
 ```bash
 docker build -t nantex-compiler service
-docker run --rm -p 8080:8080 --entrypoint /opt/venv/bin/python nantex-compiler -m nantex_service.local
+docker run --rm -p 8080:8080 --entrypoint /opt/python.sh nantex-compiler -m nantex_service.local
 python3 service/smoke.py http://localhost:8080/builds/sync
 nantex main.tex --api http://localhost:8080/builds/sync
 ```

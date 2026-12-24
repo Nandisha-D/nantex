@@ -1,10 +1,10 @@
 import base64
 import binascii
-import ctypes
 import hmac
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -17,7 +17,6 @@ MAX_REQUEST_BYTES = 4_000_000
 MAX_PDF_BYTES = 4_000_000
 
 _USER_AGENT = re.compile(r"^nantex/([\w.+-]{1,20}) \((cli|mcp)\)")
-_PR_SET_DUMPABLE = 4
 
 COMPILE_TIMEOUT = float(os.environ.get("COMPILE_TIMEOUT", "25"))
 LIMITS = limits.Limits(
@@ -32,11 +31,19 @@ TABLE = os.environ.get("COUNTER_TABLE")
 counter = limits.DynamoCounter(TABLE) if TABLE else limits.MemoryCounter()
 _cold = True
 
-if sys.platform == "linux":
-    # LuaTeX can read any file its user can, and it runs as the same user as this
-    # process: without this, /proc/<pid>/environ would hand it the AWS credentials.
-    if ctypes.CDLL(None).prctl(_PR_SET_DUMPABLE, 0, 0, 0, 0) != 0:
-        raise RuntimeError("could not protect the process environment")
+
+def _require_private_environment():
+    """LuaTeX can read any file its user can, and runs as the same user as this process,
+    whose /proc/<pid>/environ holds the AWS credentials. The Dockerfile makes the
+    interpreter unreadable, which makes the kernel deny that; Lambda blocks the prctl
+    that would do it from here. Refuse to serve if it did not take effect."""
+    probe = subprocess.run(["cat", f"/proc/{os.getpid()}/environ"], env={"PATH": "/usr/bin:/bin"}, capture_output=True)
+    if probe.returncode == 0:
+        raise RuntimeError("a child process can read this process's environment")
+
+
+if sys.platform == "linux" and "PYTEST_VERSION" not in os.environ:
+    _require_private_environment()
 
 
 def handler(event, context=None):
