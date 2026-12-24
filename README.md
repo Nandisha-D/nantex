@@ -12,7 +12,7 @@ Write `.tex`, save, see the result. That's it.
 
 ## How it works
 
-`nantex` watches your `.tex` file, compiles it via the [latex-on-http](https://github.com/YtoTech/latex-on-http) public API, and serves the PDF through a local HTTP server with automatic browser refresh via Server-Sent Events. No Overleaf switching. No Skim install. Just your editor and a browser.
+`nantex` watches your `.tex` file, compiles it on [nantex's own compile service](service/), and serves the PDF through a local HTTP server with automatic browser refresh via Server-Sent Events. No Overleaf switching. No Skim install. Just your editor and a browser.
 
 ## Install
 
@@ -35,7 +35,7 @@ nantex main.tex --once                # compile once to PDF and exit (no preview
 nantex main.tex --port 8080           # custom port
 nantex main.tex --compiler xelatex   # use xelatex instead of pdflatex
 nantex main.tex --output ~/out.pdf   # custom output path
-nantex main.tex --api https://...    # self-hosted latex-on-http instance
+nantex main.tex --api https://...    # your own compile service
 nantex main.tex --share              # print LAN URL for collaborators
 nantex main.tex --snippet fig:label  # preview a single figure or line range
 nantex --mcp                         # run as MCP server for AI agents (needs nantex[mcp])
@@ -47,7 +47,7 @@ nantex --version                     # print the installed version
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--compiler` | `pdflatex` | LaTeX compiler: `pdflatex`, `xelatex`, `lualatex` |
-| `--api` | `https://latex.ytotech.com/builds/sync` | Compile API endpoint |
+| `--api` | `https://tex.nandish.online/builds/sync` | Compile API endpoint |
 | `--output` | `<file>.pdf` | Output PDF path |
 | `--port` | `7474` | Preview server port |
 | `--once` | off | Compile once to PDF and exit; no preview server or browser |
@@ -78,6 +78,16 @@ port     = 7475
 CLI flags always override the config file.
 
 `NANTEX_API` sets the compile API for every project, in the CLI and the MCP server. It overrides the config file; `--api` overrides both. If that API needs a key, put it in `NANTEX_API_KEY`: it is sent as a bearer token to the `NANTEX_API` address and nowhere else.
+
+## Compile service
+
+Documents compile with TeX Live 2026 on nantex's own service. It is free and needs no account, within these limits:
+
+- 50 compiles a minute and 200 a day per IP address, and 1,000 a day across all users
+- 25 seconds per compile
+- 4 MB for the sources and 4 MB for the PDF
+
+To run your own without them, see [`service/`](service/) and point `--api` or `NANTEX_API` at it.
 
 ## Multi-file projects
 
@@ -130,7 +140,9 @@ nantex examples/04-report.tex        # report with table of contents + tables
 
 ## Privacy
 
-Your `.tex` file content is sent to the configured API on every compile. The request also names the nantex version and whether the CLI or the MCP server sent it. For sensitive documents, run your own compiler and point `--api` at it: [`service/`](service/) in this repository, or [latex-on-http](https://github.com/YtoTech/latex-on-http).
+Your `.tex` file content is sent to the compile service on every compile. The request also names the nantex version and whether the CLI or the MCP server sent it.
+
+The service deletes the document and the PDF when the compile ends. It logs [counts, sizes and timings](service/README.md#metrics) for 90 days, never document text, file names or IP addresses. For sensitive documents, [run your own](service/) and point `--api` at it.
 
 ## Development
 

@@ -6,7 +6,7 @@ import requests as req_lib
 from nantex.compiler import CompileError, compile
 
 
-API = "https://latex.ytotech.com/builds/sync"
+API = "https://tex.nandish.online/builds/sync"
 PDF_BYTES = b"%PDF-1.7 fake"
 
 LOG_WITH_ERROR = (
