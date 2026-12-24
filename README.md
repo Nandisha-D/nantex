@@ -157,7 +157,7 @@ Every merge to `main` publishes a patch release to PyPI (`.github/workflows/publ
 
 ## Website
 
-`site/` is the static page at [nantex.nandish.online](https://nantex.nandish.online): plain HTML, CSS and JS with no build step. Preview it with `uv run python -m http.server -d site 7476`. `tests/test_site.py` fails when a CLI flag, MCP tool or example is missing from the page. `.github/workflows/site.yml` deploys it on merge and posts a preview URL on pull requests.
+`site/` is the static page at [nantex.nandish.online](https://nantex.nandish.online): plain HTML, CSS and JS with no build step. Preview it with `uv run python -m http.server -d site 7476`. `tests/test_site.py` fails when a CLI flag, MCP tool or example is missing from the page. A scheduled job outside this repository copies `site/` from `main` to the server.
 
 ## License
 
