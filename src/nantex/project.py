@@ -76,6 +76,26 @@ def collect_resources(root: Path, visited: set | None = None) -> list[dict]:
     return resources
 
 
+class OutsideProjectError(Exception):
+    pass
+
+
+def relative_to_root(resources: list[dict], root: Path) -> list[dict]:
+    """Rewrite absolute paths relative to the main document, which is how the compile
+    API lays the files out."""
+    folder = root.resolve().parent
+    result = []
+    for resource in resources:
+        try:
+            path = Path(resource["path"]).relative_to(folder)
+        except ValueError:
+            raise OutsideProjectError(
+                f"{resource['path']} is outside {folder}: included files must be in the main document's folder"
+            ) from None
+        result.append({**resource, "path": path.as_posix()})
+    return result
+
+
 def get_all_paths(root: Path) -> list[Path]:
     """Return root + all discovered dependency paths for the watcher."""
     resources = collect_resources(root)

@@ -6,7 +6,6 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
-    "fastmcp>=3.3.1",
     "requests>=2.34.2",
     "rich>=15.0.0",
     "typer>=0.25.1",
@@ -19,6 +18,9 @@ classifiers = [
     "Environment :: Console",
     "Topic :: Text Processing :: Markup :: LaTeX",
 ]
+
+[project.optional-dependencies]
+mcp = ["fastmcp>=3.3.1"]
 
 [project.urls]
 Homepage = "https://nantex.nandish.online"
@@ -33,5 +35,10 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "fastmcp>=3.3.1",
     "pytest>=9.0.3",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "service/tests"]
+pythonpath = ["service"]

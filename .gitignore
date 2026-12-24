@@ -11,3 +11,5 @@ wheels/
 .claude/worktrees/
 examples/output/
 .netlify/
+.terraform/
+.claude/plans/

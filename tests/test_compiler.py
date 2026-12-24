@@ -62,3 +62,42 @@ def test_non_201_400_status():
         with pytest.raises(CompileError) as exc:
             compile("...", "pdflatex", API)
     assert "500" in str(exc.value)
+
+
+def _post(**kw):
+    with patch("nantex.compiler.requests.post", return_value=_mock_response(201, PDF_BYTES)) as post:
+        compile("doc", "pdflatex", kw.pop("api", API), **kw)
+    return post.call_args.kwargs["headers"]
+
+
+def test_key_goes_only_to_the_address_set_beside_it(monkeypatch):
+    monkeypatch.setenv("NANTEX_API", "https://mine.example/builds/sync")
+    monkeypatch.setenv("NANTEX_API_KEY", "secret")
+    assert _post(api="https://mine.example/builds/sync")["Authorization"] == "Bearer secret"
+    assert "Authorization" not in _post(api=API)
+
+
+def test_user_agent_names_the_source():
+    assert _post()["User-Agent"].endswith("(cli)")
+    assert _post(source="mcp")["User-Agent"].endswith("(mcp)")
+
+
+@pytest.mark.parametrize(
+    "retry_after, hint",
+    [("12", "in 12 seconds"), ("600", "in 10 minutes"), ("36000", "in 10 hours"), (None, "")],
+)
+def test_limit_message_says_when_to_retry(retry_after, hint):
+    resp = _mock_response(429, json_body={"message": "Limit reached: 50 compiles a minute."})
+    resp.headers = {"Retry-After": retry_after} if retry_after else {}
+    with patch("nantex.compiler.requests.post", return_value=resp):
+        with pytest.raises(CompileError) as exc:
+            compile("doc", "pdflatex", API)
+    assert "50 compiles a minute" in str(exc.value)
+    assert hint in str(exc.value)
+
+
+def test_400_without_a_log_shows_the_message():
+    resp = _mock_response(400, json_body={"error": "COMPILATION_TIMEOUT", "message": "took too long"})
+    with patch("nantex.compiler.requests.post", return_value=resp):
+        with pytest.raises(CompileError, match="took too long"):
+            compile("doc", "pdflatex", API)
