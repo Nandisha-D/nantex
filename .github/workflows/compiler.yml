@@ -1,0 +1,78 @@
+# Tests every pull request, and ships service/ to Lambda when main changes it. Until
+# infra/ has been applied and AWS_DEPLOY_ROLE_ARN is set, the deploy is skipped.
+name: Compiler
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: [service/**, .github/workflows/compiler.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ap-southeast-2
+  FUNCTION: nantex-compiler
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: uv run pytest -q
+      - name: The package holds the CLI and nothing else
+        run: |
+          uv build --wheel -o dist
+          python3 - <<'PY'
+          import glob, zipfile
+          names = zipfile.ZipFile(glob.glob("dist/*.whl")[0]).namelist()
+          extra = [n for n in names if not n.startswith("nantex/") and ".dist-info/" not in n]
+          assert not extra, extra
+          PY
+
+  image:
+    needs: test
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: compiler-${{ github.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: changed
+        if: github.event_name == 'pull_request'
+        run: |
+          git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- service .github/workflows/compiler.yml \
+            && echo "skip=true" >> "$GITHUB_OUTPUT" || true
+      # Plain docker rather than buildx, which would hold the 6 GB image twice. Lambda
+      # refuses the attestation manifest that provenance adds.
+      - if: steps.changed.outputs.skip != 'true'
+        run: docker build --quiet --provenance=false -t "nantex-compiler:$GITHUB_SHA" service
+      - name: Smoke test the image
+        if: steps.changed.outputs.skip != 'true'
+        run: |
+          docker run -d --name compiler -p 8080:8080 -e AWS_SECRET_ACCESS_KEY=canary \
+            --entrypoint /opt/venv/bin/python "nantex-compiler:$GITHUB_SHA" -m nantex_service.local
+          for _ in $(seq 1 30); do curl -fs localhost:8080 && break; sleep 1; done
+          python3 service/smoke.py http://localhost:8080/builds/sync || { docker logs compiler; exit 1; }
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Deploy
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+        run: |
+          registry="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com"
+          image="$registry/$FUNCTION:$GITHUB_SHA"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          docker tag "nantex-compiler:$GITHUB_SHA" "$image"
+          docker push --quiet "$image"
+          aws lambda update-function-code --function-name "$FUNCTION" --image-uri "$image" --query LastUpdateStatus
+          aws lambda wait function-updated-v2 --function-name "$FUNCTION"

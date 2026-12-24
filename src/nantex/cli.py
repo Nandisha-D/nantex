@@ -10,7 +10,7 @@ import typer
 from rich.console import Console
 
 from nantex import __version__
-from nantex.compiler import CompileError, compile as latex_compile
+from nantex.compiler import DEFAULT_API, CompileError, compile as latex_compile
 from nantex.config import load_config
 from nantex.linter import lint
 from nantex.server import PreviewServer
@@ -21,8 +21,6 @@ from nantex.snippet import extract_snippet, build_standalone
 app = typer.Typer(help="nantex — LaTeX live preview in your browser.")
 console = Console()
 err_console = Console(stderr=True)
-
-DEFAULT_API = "https://latex.ytotech.com/builds/sync"
 
 
 def _version_callback(value: bool):
@@ -35,7 +33,7 @@ def _version_callback(value: bool):
 def main(
     tex_file: Annotated[Optional[Path], typer.Argument(help=".tex file to compile and watch")] = None,
     compiler: Annotated[str, typer.Option("--compiler", help="LaTeX compiler")] = "pdflatex",
-    api: Annotated[str, typer.Option("--api", help="Compile API endpoint")] = DEFAULT_API,
+    api: Annotated[str, typer.Option("--api", envvar="NANTEX_API", help="Compile API endpoint")] = DEFAULT_API,
     output: Annotated[Optional[Path], typer.Option("--output", help="Output PDF path")] = None,
     port: Annotated[int, typer.Option("--port", help="Preview server port")] = 7474,
     once: Annotated[bool, typer.Option("--once", help="Compile once and exit")] = False,
@@ -46,7 +44,16 @@ def main(
 ):
     # --- MCP server mode ---
     if mcp:
-        from nantex import mcp_server
+        try:
+            from nantex import mcp_server
+        except ModuleNotFoundError as e:
+            if e.name != "fastmcp":
+                raise
+            err_console.print(
+                "[bold red]Error:[/bold red] MCP mode needs an extra. "
+                "Run: uvx --from 'nantex\\[mcp]' nantex --mcp"
+            )
+            raise typer.Exit(1)
         mcp_server.run()
         return
 
@@ -144,8 +151,10 @@ def main(
             resources = project_mod.collect_resources(root)
             all_paths = [Path(r["path"]) for r in resources]
             try:
-                pdf_bytes = latex_compile(None, compiler, api, resources=resources)
-            except CompileError as e:
+                pdf_bytes = latex_compile(
+                    None, compiler, api, resources=project_mod.relative_to_root(resources, root)
+                )
+            except (CompileError, project_mod.OutsideProjectError) as e:
                 elapsed = time.perf_counter() - t0
                 err_console.print(f"[bold red][nantex][/bold red] Compile error ({elapsed:.1f}s):\n{e}")
                 notify("error", str(e))

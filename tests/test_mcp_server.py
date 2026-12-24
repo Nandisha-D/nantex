@@ -129,3 +129,11 @@ class TestGetCompileStatus:
         status = mcp_module.get_compile_status()
         assert status["success"] is False
         assert error_msg in status["errors"]
+
+
+def test_api_defaults_to_the_environment(monkeypatch):
+    monkeypatch.setenv("NANTEX_API", "https://env.example")
+    with patch("nantex.mcp_server.latex_compile", return_value=b"%PDF") as mock_compile:
+        mcp_module.compile_latex("content")
+    assert mock_compile.call_args.args[2] == "https://env.example"
+    assert mock_compile.call_args.kwargs["source"] == "mcp"

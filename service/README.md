@@ -1,0 +1,66 @@
+# nantex compile service
+
+The LaTeX compiler behind nantex: TeX Live in a container on AWS Lambda, behind API Gateway.
+It answers `POST /builds/sync` in [latex-on-http](https://github.com/YtoTech/latex-on-http)'s
+format, for text resources only. None of this is in the `nantex` package on PyPI.
+
+## Run it locally
+
+```bash
+docker build -t nantex-compiler service
+docker run --rm -p 8080:8080 --entrypoint /opt/venv/bin/python nantex-compiler -m nantex_service.local
+python3 service/smoke.py http://localhost:8080/builds/sync
+nantex main.tex --api http://localhost:8080/builds/sync
+```
+
+## Limits
+
+| Limit | Value | Answer |
+|---|---|---|
+| Per user | 50 a minute, 200 a day | `429` with `Retry-After` |
+| Everyone | 1,000 a day | `503` with `Retry-After` |
+| Compile time | 25 seconds | `400` |
+| Request, PDF | 4 MB each | `413`, `400` |
+
+A user is an IP address (a /64 for IPv6). Windows are fixed, in UTC. The first two rows are
+`limits` in `infra/variables.tf`; change them with `terraform apply`. Whoever sends the owner
+key skips the per-user limits, not the total.
+
+## Metrics
+
+One JSON line per request in the `/aws/lambda/nantex-compiler` log group, kept 90 days: outcome,
+document type (`resume`, `report` or `other`), engine, pages, sizes, timings, CLI version, and a
+user id that changes every day. Never document text, file names or IP addresses. The type is a
+guess from the document class and section headings.
+
+Saved queries are under **CloudWatch → Logs Insights → Saved queries → nantex**.
+
+## Updating TeX Live
+
+Change the digest in the `Dockerfile`. New package versions can move text slightly, so compare
+page counts and line positions of a few real resumes before merging.
+
+## First deployment
+
+Needs the AWS `personal` profile and an HCP Terraform workspace in local execution mode.
+
+```bash
+export TF_CLOUD_ORGANIZATION=<org> TF_WORKSPACE=nantex-prod TF_VAR_budget_email=<you>
+terraform -chdir=infra init
+terraform -chdir=infra apply -target=aws_ecr_repository.compiler -target=aws_acm_certificate.compiler
+```
+
+1. Add `terraform -chdir=infra output certificate_record` at Hostinger as a CNAME.
+2. Push the first image, from an arm64 machine:
+   ```bash
+   repo=$(terraform -chdir=infra output -raw repository_url)
+   aws ecr get-login-password --profile personal --region ap-southeast-2 | docker login --username AWS --password-stdin "${repo%%/*}"
+   docker build --platform linux/arm64 --provenance=false -t "$repo:bootstrap" service && docker push "$repo:bootstrap"
+   ```
+3. `terraform -chdir=infra apply`, then add `domain_record` at Hostinger as a CNAME for `tex`.
+4. Set the `AWS_DEPLOY_ROLE_ARN` repository variable to the `deploy_role_arn` output. From then
+   on, merging a change to `service/` deploys it.
+5. `python3 service/smoke.py https://tex.nandish.online/builds/sync`
+
+To use it: `NANTEX_API=https://tex.nandish.online/builds/sync`, and `NANTEX_API_KEY` from
+`terraform -chdir=infra output -raw owner_key`.
