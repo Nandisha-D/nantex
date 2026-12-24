@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     # A change to the site or the compile service is not a release.
-    paths-ignore: [site/**, service/**, infra/**, tests/test_site.py, .github/workflows/site.yml, .github/workflows/compiler.yml]
+    paths-ignore: [site/**, service/**, infra/**, tests/test_site.py, .github/workflows/compiler.yml]
   workflow_dispatch:
 
 jobs:

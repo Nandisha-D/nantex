@@ -1,4 +1,4 @@
-# Tests every pull request, and ships service/ to Lambda when main changes it. Until
+# Tests every pull request, and ships service/ to Lambda when main changes what it runs. Until
 # infra/ has been applied and AWS_DEPLOY_ROLE_ARN is set, the deploy is skipped.
 name: Compiler
 
@@ -6,7 +6,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: [service/**, .github/workflows/compiler.yml]
+    paths: [service/**, "!service/README.md", "!service/tests/**", .github/workflows/compiler.yml]
   workflow_dispatch:
 
 permissions:
@@ -48,7 +48,7 @@ jobs:
       - id: changed
         if: github.event_name == 'pull_request'
         run: |
-          git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- service .github/workflows/compiler.yml \
+          git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- service ':!service/README.md' ':!service/tests' .github/workflows/compiler.yml \
             && echo "skip=true" >> "$GITHUB_OUTPUT" || true
       # Plain docker rather than buildx, which would hold the 6 GB image twice. Lambda
       # refuses the attestation manifest that provenance adds.

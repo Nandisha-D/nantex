@@ -64,6 +64,7 @@ button { font: inherit; color: inherit; }
   border-radius: 6px; font-size: 12px; font-weight: 500;
   background: hsl(var(--bg-component)); color: hsl(var(--fg-subtle));
 }
+.badge:empty { display: none; }
 .badge--sm { height: 20px; font-size: 11px; }
 .badge--jade { background: hsl(var(--jade-bg)); color: hsl(var(--jade-fg)); }
 
