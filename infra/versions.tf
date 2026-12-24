@@ -10,6 +10,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.66"
     }
+    github = {
+      source  = "integrations/github"
+      version = "~> 6.6"
+    }
     random = {
       source  = "hashicorp/random"
       version = "~> 3.7"
@@ -20,4 +24,9 @@ terraform {
 provider "aws" {
   profile = var.aws_profile
   region  = var.aws_region
+}
+
+# Reads GITHUB_TOKEN from the environment.
+provider "github" {
+  owner = "Nandisha-D"
 }

@@ -17,11 +17,6 @@ output "repository_url" {
   value = aws_ecr_repository.compiler.repository_url
 }
 
-output "deploy_role_arn" {
-  description = "Set as the AWS_DEPLOY_ROLE_ARN repository variable."
-  value       = aws_iam_role.deploy.arn
-}
-
 output "owner_key" {
   description = "NANTEX_API_KEY: skips the per-user limits."
   value       = random_password.owner_key.result

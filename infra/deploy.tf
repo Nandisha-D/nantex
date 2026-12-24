@@ -49,3 +49,9 @@ resource "aws_iam_role_policy" "deploy" {
     ]
   })
 }
+
+resource "github_actions_variable" "deploy_role" {
+  repository    = "nantex"
+  variable_name = "AWS_DEPLOY_ROLE_ARN"
+  value         = aws_iam_role.deploy.arn
+}

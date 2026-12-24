@@ -42,25 +42,32 @@ page counts and line positions of a few real resumes before merging.
 
 ## First deployment
 
-Needs the AWS `personal` profile and an HCP Terraform workspace in local execution mode.
+Needs the AWS `personal` profile, the `hostinger` CLI signed in, and an HCP Terraform
+workspace in local execution mode.
 
 ```bash
-export TF_CLOUD_ORGANIZATION=<org> TF_WORKSPACE=nantex-prod TF_VAR_budget_email=<you>
+export TF_CLOUD_ORGANIZATION=nandex TF_WORKSPACE=nantex-prod
+export TF_VAR_budget_email=<you> GITHUB_TOKEN=$(gh auth token)
 terraform -chdir=infra init
 terraform -chdir=infra apply -target=aws_ecr_repository.compiler -target=aws_acm_certificate.compiler
 ```
 
-1. Add `terraform -chdir=infra output certificate_record` at Hostinger as a CNAME.
+1. Add the `certificate_record` output as a CNAME. `--overwrite=false` only adds; names are
+   relative to the zone:
+   ```bash
+   hostinger dns records update nandish.online --overwrite=false \
+     --zone '[{"name":"<name>","type":"CNAME","ttl":300,"records":[{"content":"<value>"}]}]'
+   ```
 2. Push the first image, from an arm64 machine:
    ```bash
    repo=$(terraform -chdir=infra output -raw repository_url)
    aws ecr get-login-password --profile personal --region ap-southeast-2 | docker login --username AWS --password-stdin "${repo%%/*}"
    docker build --platform linux/arm64 --provenance=false -t "$repo:bootstrap" service && docker push "$repo:bootstrap"
    ```
-3. `terraform -chdir=infra apply`, then add `domain_record` at Hostinger as a CNAME for `tex`.
-4. Set the `AWS_DEPLOY_ROLE_ARN` repository variable to the `deploy_role_arn` output. From then
-   on, merging a change to `service/` deploys it.
-5. `python3 service/smoke.py https://tex.nandish.online/builds/sync`
+3. `terraform -chdir=infra apply`, then add `tex` as a CNAME to the `domain_record` output. This
+   also sets the repository variable that turns on deploys: from then on, merging a change to
+   `service/` ships it.
+4. `python3 service/smoke.py https://tex.nandish.online/builds/sync`
 
 To use it: `NANTEX_API=https://tex.nandish.online/builds/sync`, and `NANTEX_API_KEY` from
 `terraform -chdir=infra output -raw owner_key`.
